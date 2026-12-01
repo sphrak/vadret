@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,6 +63,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -355,14 +358,15 @@ private fun ComingDayItem(
             ComingHourStrip(comingDay = comingDay)
         }
     }
-    if (isSettled && dayToShow != null && dayToShow.dayKey == comingDay.key) {
+    if (dayToShow != null && dayToShow.dayKey == comingDay.key) {
         if (dayToShow.isScrolledTo) {
             RevealDayEffect(
                 bringIntoViewRequester = bringIntoViewRequester,
                 dayHeight = { dayHeight },
+                isSettled = isSettled,
                 onRevealed = { onDayShown(comingDay.key) }
             )
-        } else {
+        } else if (isSettled) {
             ScrollToDayEffect(
                 bringIntoViewRequester = bringIntoViewRequester,
                 onScrolled = { onDayScrolledTo(comingDay.key) }
@@ -401,27 +405,60 @@ private fun ScrollToDayEffect(
 private fun RevealDayEffect(
     bringIntoViewRequester: BringIntoViewRequester,
     dayHeight: () -> Int,
+    isSettled: Boolean,
     onRevealed: () -> Unit
 ) {
     val bottomInset: Float = with(receiver = LocalDensity.current) {
         LocalScrollBottomInset.current.toPx()
     }
+    val cardSpacing: Float = with(receiver = LocalDensity.current) {
+        ForecastCards.Spacing.toPx()
+    }
+    val currentIsSettled: Boolean by rememberUpdatedState(newValue = isSettled)
     val currentOnRevealed: () -> Unit by rememberUpdatedState(newValue = onRevealed)
     LaunchedEffect(bringIntoViewRequester) {
         try {
-            bringIntoViewRequester.bringIntoView(
-                rect = Rect(
-                    offset = Offset.Zero,
-                    size = Size(
-                        width = NO_WIDTH,
-                        height = dayHeight() + bottomInset
-                    )
+            coroutineScope {
+                var revealedHeight: Int = NO_HEIGHT
+                while (!currentIsSettled) {
+                    val height: Int = dayHeight()
+                    if (height != revealedHeight) {
+                        revealedHeight = height
+                        launch {
+                            bringIntoViewRequester.revealDay(
+                                dayHeight = height,
+                                bottomInset = bottomInset,
+                                cardSpacing = cardSpacing
+                            )
+                        }
+                    }
+                    withFrameNanos {}
+                }
+                bringIntoViewRequester.revealDay(
+                    dayHeight = dayHeight(),
+                    bottomInset = bottomInset,
+                    cardSpacing = cardSpacing
                 )
-            )
+            }
         } finally {
             currentOnRevealed()
         }
     }
+}
+
+private suspend fun BringIntoViewRequester.revealDay(
+    dayHeight: Int,
+    bottomInset: Float,
+    cardSpacing: Float
+) {
+    bringIntoView(
+        rect = Rect(
+            left = NO_OFFSET,
+            top = -cardSpacing,
+            right = NO_WIDTH,
+            bottom = dayHeight + bottomInset + cardSpacing
+        )
+    )
 }
 
 @Composable

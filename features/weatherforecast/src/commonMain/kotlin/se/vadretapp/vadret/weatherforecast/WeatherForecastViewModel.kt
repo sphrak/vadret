@@ -154,11 +154,9 @@ class WeatherForecastViewModel internal constructor(
     private fun onDayToggled(dayKey: String) {
         viewModelScope.launch(context = coroutineDispatcher) {
             state.update { state: WeatherForecastState ->
-                state.withComingDays(
-                    comingDays = state.forecast.comingDays.withDayToggled(
-                        dayKey = dayKey,
-                        isExpandOnceEnabled = isExpandOnceEnabled.load()
-                    )
+                state.withDayToggled(
+                    dayKey = dayKey,
+                    isExpandOnceEnabled = isExpandOnceEnabled.load()
                 )
             }
         }

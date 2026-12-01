@@ -648,6 +648,13 @@ class WeatherForecastViewModelTest {
             weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnDayToggled(dayKey = "coming-day-2026-10-24"))
             advanceUntilIdle()
             assertEquals(expected = listOf(true), actual = expansion())
+            assertEquals(
+                expected = DayToShow(
+                    dayKey = "coming-day-2026-10-24",
+                    isScrolledTo = true
+                ),
+                actual = weatherForecastViewModel.state.value.dayToShow
+            )
 
             weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnDayToggled(dayKey = "coming-day-2026-10-24"))
             advanceUntilIdle()
