@@ -98,6 +98,7 @@ private const val FULL_SEPARATION = 1f
 private const val NO_SEPARATION = 0f
 private const val CLIPPED_STROKE_FACTOR = 2f
 private const val NO_OFFSET = 0f
+private const val MIDDLE_PADDING_SHARE = 0.5f
 
 private val headerInset = 4.dp
 private val cardBorderWidth = 1.dp
@@ -195,8 +196,8 @@ internal fun ComingDaysCard(
                 onDayToggled = onDayToggled,
                 onDayScrolledTo = onDayScrolledTo,
                 onDayShown = onDayShown,
-                edgeTopPadding = cardVerticalPadding * separationAbove,
-                edgeBottomPadding = cardVerticalPadding * separationBelow * (FULL_SEPARATION - separations[index])
+                rowTopPadding = rowPadding(edgeSeparation = separationAbove),
+                rowBottomPadding = rowPadding(edgeSeparation = separationBelow) * (FULL_SEPARATION - separations[index])
             )
         }
     }
@@ -221,6 +222,9 @@ private fun List<Float>.separationBelow(index: Int): Float =
             b = this[index + 1]
         )
     }
+
+private fun rowPadding(edgeSeparation: Float): Dp =
+    cardVerticalPadding * (edgeSeparation + MIDDLE_PADDING_SHARE * (FULL_SEPARATION - edgeSeparation))
 
 private fun dayGap(
     index: Int,
@@ -318,8 +322,8 @@ private fun ComingDayItem(
     onDayToggled: (String) -> Unit,
     onDayScrolledTo: (String) -> Unit,
     onDayShown: (String) -> Unit,
-    edgeTopPadding: Dp,
-    edgeBottomPadding: Dp,
+    rowTopPadding: Dp,
+    rowBottomPadding: Dp,
     modifier: Modifier = Modifier
 ) {
     val bringIntoViewRequester: BringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -335,7 +339,6 @@ private fun ComingDayItem(
             )
             .bringIntoViewRequester(bringIntoViewRequester = bringIntoViewRequester)
             .onSizeChanged { size: IntSize -> dayHeight = size.height }
-            .padding(bottom = edgeBottomPadding)
     ) {
         if (!isFirst) {
             HorizontalDivider(
@@ -347,7 +350,8 @@ private fun ComingDayItem(
         }
         ComingDayRow(
             comingDay = comingDay,
-            edgeTopPadding = edgeTopPadding,
+            rowTopPadding = rowTopPadding,
+            rowBottomPadding = rowBottomPadding,
             onClick = { onDayToggled(comingDay.key) }
         )
         expansion.AnimatedVisibility(
@@ -464,7 +468,8 @@ private suspend fun BringIntoViewRequester.revealDay(
 @Composable
 private fun ComingDayRow(
     comingDay: ComingDay,
-    edgeTopPadding: Dp,
+    rowTopPadding: Dp,
+    rowBottomPadding: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -506,7 +511,10 @@ private fun ComingDayRow(
                 onClick = onClick
             )
             .semantics { stateDescription = expansionDescription }
-            .padding(top = edgeTopPadding)
+            .padding(
+                top = rowTopPadding,
+                bottom = rowBottomPadding
+            )
             .heightIn(min = dayRowMinHeight)
             .padding(horizontal = ComingDayCard.Inset),
         horizontalArrangement = Arrangement.spacedBy(space = dayRowSpacing),
