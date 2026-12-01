@@ -74,8 +74,11 @@ private const val CAP_HEIGHT_RATIO = 0.71f
 private val headerMinHeight = 34.dp
 private val headerHorizontalPadding = 20.dp
 private val headerSpacing = 13.dp
+private val headerVerticalPadding = 4.dp
 private val dayVerticalPadding = 8.dp
 private val dayContentSpacing = 5.dp
+private val dayNameSpacing = 4.dp
+private val columnSpacing = 2.dp
 private val dayIconSize = 22.dp
 private val lineTop = 16.dp
 private val lineRange = 47.dp
@@ -123,7 +126,10 @@ internal fun ComingWeekCard(
         Column(modifier = Modifier.padding(bottom = ComingWeekCardDefaults.Inset)) {
             ComingWeekHeader(comingWeek = comingWeek)
             Spacer(Modifier.height(10.dp))
-            Row(modifier = Modifier.padding(horizontal = ComingWeekCardDefaults.Inset)) {
+            Row(
+                modifier = Modifier.padding(horizontal = ComingWeekCardDefaults.Inset),
+                horizontalArrangement = Arrangement.spacedBy(space = columnSpacing)
+            ) {
                 comingWeek.days.forEachIndexed { index: Int, weekDay: WeekDay ->
                     key(weekDay.dayKey) {
                         WeekDayColumn(
@@ -149,32 +155,22 @@ private fun ComingWeekHeader(
 ) {
     val titleStyle: TextStyle = VadretTheme.textStyles.value
     val titleCapHeight: Dp = with(LocalDensity.current) { titleStyle.fontSize.toDp() } * CAP_HEIGHT_RATIO
-    Row(
+    Text(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = ComingWeekCardDefaults.TitleInset)
-            .paddingFromBaseline(top = ComingWeekCardDefaults.TitleInset + titleCapHeight)
-    ) {
-        Text(
-            modifier = Modifier
-                .weight(weight = DAY_WEIGHT)
-                .alignByBaseline(),
-            text = stringResource(
-                resource = Res.string.week_number,
-                comingWeek.weekNumberText
-            ),
-            style = titleStyle,
-            color = VadretTheme.colorScheme.onSurface,
-            maxLines = SINGLE_LINE
-        )
-        Text(
-            modifier = Modifier.alignByBaseline(),
-            text = comingWeek.dateRangeText,
-            style = VadretTheme.textStyles.detailLabel,
-            color = VadretTheme.colorScheme.onSurfaceVariant,
-            maxLines = SINGLE_LINE
-        )
-    }
+            .padding(
+                horizontal = ComingWeekCardDefaults.TitleInset,
+                vertical = headerVerticalPadding
+            )
+            .paddingFromBaseline(top = ComingWeekCardDefaults.TitleInset + titleCapHeight),
+        text = stringResource(
+            resource = Res.string.week_number,
+            comingWeek.weekNumberText
+        ),
+        style = titleStyle,
+        color = VadretTheme.colorScheme.onSurface,
+        maxLines = SINGLE_LINE
+    )
 }
 
 @Composable
@@ -209,7 +205,19 @@ private fun WeekDayColumn(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(space = dayContentSpacing)
     ) {
-        WeekdayLabel(weekDay = weekDay)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(space = dayNameSpacing)
+        ) {
+            Text(
+                text = weekDay.dateText,
+                style = VadretTheme.textStyles.label,
+                color = VadretTheme.colorScheme.onSurfaceVariant,
+                autoSize = weekdayAutoSize,
+                maxLines = SINGLE_LINE
+            )
+            WeekdayLabel(weekDay = weekDay)
+        }
         VadretIcon(
             modifier = Modifier.size(size = dayIconSize),
             icon = weekDay.icon,
@@ -283,9 +291,11 @@ private fun WeekTemperatureSlice(
             .semantics { contentDescription = "$highText $lowText" }
             .drawWithCache {
                 val columnWidth: Float = size.width
+                val columnSpacingPixels: Float = columnSpacing.toPx()
                 val highPoints: List<Offset> = days.points(
                     shownIndex = index,
                     columnWidth = columnWidth,
+                    columnStride = columnWidth + columnSpacingPixels,
                     lineTopPixels = lineTop.toPx(),
                     lineRangePixels = lineRange.toPx(),
                     level = { shownDay: WeekDay -> shownDay.highTemperatureLevel }
@@ -293,6 +303,7 @@ private fun WeekTemperatureSlice(
                 val lowPoints: List<Offset> = days.points(
                     shownIndex = index,
                     columnWidth = columnWidth,
+                    columnStride = columnWidth + columnSpacingPixels,
                     lineTopPixels = lineTop.toPx(),
                     lineRangePixels = lineRange.toPx(),
                     level = { shownDay: WeekDay -> shownDay.lowTemperatureLevel }
@@ -329,7 +340,10 @@ private fun WeekTemperatureSlice(
                     maxLines = SINGLE_LINE
                 )
                 onDrawBehind {
-                    clipRect {
+                    clipRect(
+                        left = -columnSpacingPixels / HALF_DIVISOR,
+                        right = columnWidth + columnSpacingPixels / HALF_DIVISOR
+                    ) {
                         drawPath(
                             path = lines.band,
                             brush = shading,
@@ -383,13 +397,14 @@ private fun WeekTemperatureSlice(
 private fun ImmutableList<WeekDay>.points(
     shownIndex: Int,
     columnWidth: Float,
+    columnStride: Float,
     lineTopPixels: Float,
     lineRangePixels: Float,
     level: (WeekDay) -> Float
 ): List<Offset> =
     mapIndexed { pointIndex: Int, weekDay: WeekDay ->
         Offset(
-            x = (pointIndex - shownIndex) * columnWidth + columnWidth / HALF_DIVISOR,
+            x = (pointIndex - shownIndex) * columnStride + columnWidth / HALF_DIVISOR,
             y = lineY(
                 level = level(weekDay),
                 lineTopPixels = lineTopPixels,

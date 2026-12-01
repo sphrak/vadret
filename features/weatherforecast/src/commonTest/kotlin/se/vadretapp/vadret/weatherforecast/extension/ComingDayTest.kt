@@ -16,9 +16,9 @@ import kotlin.test.assertEquals
 private const val LEVEL_TOLERANCE = 0.0001f
 
 private val shortMonthNames: Map<Int, String> = mapOf(
-    11 to "Nov",
-    12 to "Dec",
-    1 to "Jan"
+    11 to "nov.",
+    12 to "dec.",
+    1 to "jan."
 )
 
 class ComingDayTest {
@@ -238,26 +238,17 @@ class ComingDayTest {
     }
 
     @Test
-    fun `the dates of a week in one month share the month and others name both`() {
+    fun `each day of the week names its date without a trailing dot`() {
         assertEquals(
-            expected = listOf("9-15 Nov", "27 Nov-3 Dec"),
-            actual = listOf(
-                LocalDate(
-                    year = 2026,
-                    month = 11,
-                    day = 9
-                ),
-                LocalDate(
+            expected = listOf("27 nov", "28 nov", "29 nov", "30 nov", "1 dec", "2 dec", "3 dec"),
+            actual = comingDays(
+                firstDate = LocalDate(
                     year = 2026,
                     month = 11,
                     day = 27
-                )
-            ).map { firstDate: LocalDate ->
-                comingDays(
-                    firstDate = firstDate,
-                    dayCount = 7
-                ).toComingWeek()?.dateRangeText
-            }
+                ),
+                dayCount = 7
+            ).toComingWeek()?.days?.map { weekDay: WeekDay -> weekDay.dateText }
         )
     }
 

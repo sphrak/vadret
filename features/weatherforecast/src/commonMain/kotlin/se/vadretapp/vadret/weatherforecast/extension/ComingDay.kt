@@ -22,6 +22,7 @@ private const val THURSDAY_ISO_DAY_NUMBER = 4
 private const val FIRST_DAY_OF_YEAR = 1
 private const val FIRST_WEEK_NUMBER = 1
 private const val DAYS_IN_WEEK = 7
+private const val ABBREVIATION_DOT = "."
 
 internal fun List<ComingDay>.withDayToggled(
     dayKey: String,
@@ -84,10 +85,6 @@ internal fun List<ComingDay>.toComingWeek(): ComingWeek? {
             firstDate = firstDay.date,
             lastDate = lastDay.date
         ),
-        dateRangeText = dateRangeText(
-            firstDay = firstDay,
-            lastDay = lastDay
-        ),
         days = weekDays.map { comingDay: ComingDay -> comingDay.toWeekDay(weekScale = weekScale) }.toImmutableList(),
         shadeStops = TemperatureShade.entries.map { shade: TemperatureShade ->
             TemperatureShadeStop(
@@ -119,23 +116,12 @@ private fun LocalDate.isoWeekNumber(): Int {
     return (thursday.dayOfYear - FIRST_DAY_OF_YEAR) / DAYS_IN_WEEK + FIRST_WEEK_NUMBER
 }
 
-private fun dateRangeText(
-    firstDay: ComingDay,
-    lastDay: ComingDay
-): String {
-    val firstDateText: String = if (firstDay.date.month == lastDay.date.month) {
-        "${firstDay.date.day}"
-    } else {
-        firstDay.dateText
-    }
-    return "$firstDateText-${lastDay.dateText}"
-}
-
 private fun ComingDay.toWeekDay(weekScale: WeekScale): WeekDay =
     WeekDay(
         dayKey = key,
         isToday = isToday,
         weekdayText = weekdayText,
+        dateText = dateText.removeSuffix(suffix = ABBREVIATION_DOT),
         icon = icon,
         descriptionResource = descriptionResource,
         precipitationText = precipitationText,

@@ -7,6 +7,7 @@ data class WeekDay(
     val dayKey: String,
     val isToday: Boolean,
     val weekdayText: String,
+    val dateText: String,
     val icon: VadretIconGraphic,
     val descriptionResource: StringResource,
     val precipitationText: String?,
