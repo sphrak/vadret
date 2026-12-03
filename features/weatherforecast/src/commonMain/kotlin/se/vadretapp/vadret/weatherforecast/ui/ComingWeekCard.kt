@@ -1,7 +1,6 @@
 package se.vadretapp.vadret.weatherforecast.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +29,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -115,7 +113,6 @@ object ComingWeekCardDefaults {
 @Composable
 internal fun ComingWeekCard(
     comingWeek: ComingWeek,
-    onDayClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val textMeasurer: TextMeasurer = rememberTextMeasurer()
@@ -138,8 +135,7 @@ internal fun ComingWeekCard(
                             shape = ComingWeekCardDefaults.InnerShape,
                             days = comingWeek.days,
                             index = index,
-                            textMeasurer = textMeasurer,
-                            onClick = { onDayClick(weekDay.dayKey) }
+                            textMeasurer = textMeasurer
                         )
                     }
                 }
@@ -179,7 +175,6 @@ private fun WeekDayColumn(
     days: ImmutableList<WeekDay>,
     index: Int,
     textMeasurer: TextMeasurer,
-    onClick: () -> Unit,
     shape: Shape,
     modifier: Modifier = Modifier
 ) {
@@ -194,12 +189,6 @@ private fun WeekDayColumn(
             .background(
                 color = highlightColor,
                 shape = shape
-            )
-            .clickable(
-                interactionSource = null,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick
             )
             .padding(vertical = dayVerticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -494,8 +483,7 @@ private fun ComingWeekCardPreview(
             modifier = Modifier
                 .background(color = VadretTheme.colorScheme.background)
                 .padding(all = VadretTheme.spacing.medium),
-            comingWeek = comingWeekPreview(),
-            onDayClick = {}
+            comingWeek = comingWeekPreview()
         )
     }
 }

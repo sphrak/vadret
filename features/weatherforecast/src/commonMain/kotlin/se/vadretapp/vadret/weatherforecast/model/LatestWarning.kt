@@ -17,6 +17,5 @@ data class LatestWarning(
     val source: FeedSource,
     val isPublicAlert: Boolean,
     val headline: String,
-    val endsAtText: String?,
     val warningIdentifiers: ImmutableList<String>
 )

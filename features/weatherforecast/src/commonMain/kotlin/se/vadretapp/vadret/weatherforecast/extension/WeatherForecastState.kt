@@ -19,10 +19,7 @@ internal fun WeatherForecastState.withDayToggled(
     val isOpened: Boolean = comingDays.any { comingDay: ComingDay -> comingDay.key == dayKey && comingDay.isExpanded }
     return withComingDays(comingDays = comingDays).copy(
         dayToShow = when {
-            isOpened -> DayToShow(
-                dayKey = dayKey,
-                isScrolledTo = true
-            )
+            isOpened -> DayToShow(dayKey = dayKey)
             dayToShow?.dayKey == dayKey -> null
             else -> dayToShow
         }

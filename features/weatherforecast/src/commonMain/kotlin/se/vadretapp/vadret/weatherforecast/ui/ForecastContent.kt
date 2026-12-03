@@ -109,9 +109,6 @@ private fun ComingDaysContent(
             onDayToggled = { dayKey: String ->
                 onEvent(WeatherForecastEvent.OnDayToggled(dayKey = dayKey))
             },
-            onDayScrolledTo = { dayKey: String ->
-                onEvent(WeatherForecastEvent.OnDayScrolledTo(dayKey = dayKey))
-            },
             onDayShown = { dayKey: String ->
                 onEvent(WeatherForecastEvent.OnDayShown(dayKey = dayKey))
             }

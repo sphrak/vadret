@@ -1,5 +1,14 @@
 package se.vadretapp.vadret.weatherforecast.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,7 +57,21 @@ private const val COMING_WEEK_KEY = "coming-week"
 private const val FORECAST_VIEW_KEY = "forecast-view"
 private const val FORECAST_CONTENT_KEY = "forecast-content"
 
+private const val WARNING_FADE_IN_MILLIS = 220
+private const val WARNING_FADE_IN_DELAY_MILLIS = 90
+private const val WARNING_FADE_OUT_MILLIS = 90
+
 private val contentHorizontalPadding = 13.dp
+
+private val warningEnter: EnterTransition = expandVertically(expandFrom = Alignment.Top) +
+    fadeIn(
+        animationSpec = tween(
+            durationMillis = WARNING_FADE_IN_MILLIS,
+            delayMillis = WARNING_FADE_IN_DELAY_MILLIS
+        )
+    )
+private val warningExit: ExitTransition = fadeOut(animationSpec = tween(durationMillis = WARNING_FADE_OUT_MILLIS)) +
+    shrinkVertically(shrinkTowards = Alignment.Top)
 
 internal object ForecastCards {
     val Spacing = 13.dp
@@ -147,18 +170,25 @@ private fun CurrentWeather(
     onWarningClick: (List<String>) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(space = ForecastCards.Spacing),
-        modifier = modifier
-    ) {
+    Column(modifier = modifier) {
         if (outdatedForecastTimeText != null) {
-            OutdatedForecastNote(timeText = outdatedForecastTimeText)
-        }
-        if (latestWarning != null) {
-            WarningPill(
-                latestWarning = latestWarning,
-                onClick = { onWarningClick(latestWarning.warningIdentifiers) }
+            OutdatedForecastNote(
+                timeText = outdatedForecastTimeText,
+                modifier = Modifier.padding(bottom = ForecastCards.Spacing)
             )
+        }
+        AnimatedContent(
+            targetState = latestWarning,
+            contentKey = { warning: LatestWarning? -> warning != null },
+            transitionSpec = { warningEnter togetherWith warningExit using null }
+        ) { warning: LatestWarning? ->
+            if (warning != null) {
+                WarningPill(
+                    modifier = Modifier.padding(bottom = ForecastCards.Spacing),
+                    latestWarning = warning,
+                    onClick = { onWarningClick(warning.warningIdentifiers) }
+                )
+            }
         }
         CurrentWeatherCard(currentWeather = currentWeather)
     }
@@ -205,10 +235,7 @@ private fun LazyListScope.forecast(
         ) {
             ComingWeekCard(
                 modifier = Modifier.animateItem(),
-                comingWeek = comingWeek,
-                onDayClick = { dayKey: String ->
-                    onEvent(WeatherForecastEvent.OnWeekDayClicked(dayKey = dayKey))
-                }
+                comingWeek = comingWeek
             )
         }
     }

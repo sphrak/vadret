@@ -77,7 +77,6 @@ internal fun weatherForecastPreviewState(): WeatherForecastState {
             source = FeedSource.SMHI,
             isPublicAlert = false,
             headline = "Kuling 14-17 m/s",
-            endsAtText = "13:00",
             warningIdentifiers = persistentListOf("smhi-3376-10720")
         ),
         isLoading = false

@@ -39,9 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -51,7 +49,6 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -153,7 +150,6 @@ internal fun ComingDaysCard(
     dayToShow: DayToShow?,
     isInPlace: Boolean,
     onDayToggled: (String) -> Unit,
-    onDayScrolledTo: (String) -> Unit,
     onDayShown: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -194,7 +190,6 @@ internal fun ComingDaysCard(
                 dayToShow = dayToShow,
                 isSettled = isSettled,
                 onDayToggled = onDayToggled,
-                onDayScrolledTo = onDayScrolledTo,
                 onDayShown = onDayShown,
                 rowTopPadding = rowPadding(edgeSeparation = separationAbove),
                 rowBottomPadding = rowPadding(edgeSeparation = separationBelow) * (FULL_SEPARATION - separations[index])
@@ -320,7 +315,6 @@ private fun ComingDayItem(
     dayToShow: DayToShow?,
     isSettled: Boolean,
     onDayToggled: (String) -> Unit,
-    onDayScrolledTo: (String) -> Unit,
     onDayShown: (String) -> Unit,
     rowTopPadding: Dp,
     rowBottomPadding: Dp,
@@ -363,47 +357,16 @@ private fun ComingDayItem(
         }
     }
     if (dayToShow != null && dayToShow.dayKey == comingDay.key) {
-        if (dayToShow.isScrolledTo) {
-            RevealDayEffect(
-                bringIntoViewRequester = bringIntoViewRequester,
-                dayHeight = { dayHeight },
-                isSettled = isSettled,
-                onRevealed = { onDayShown(comingDay.key) }
-            )
-        } else if (isSettled) {
-            ScrollToDayEffect(
-                bringIntoViewRequester = bringIntoViewRequester,
-                onScrolled = { onDayScrolledTo(comingDay.key) }
-            )
-        }
+        RevealDayEffect(
+            bringIntoViewRequester = bringIntoViewRequester,
+            dayHeight = { dayHeight },
+            isSettled = isSettled,
+            onRevealed = { onDayShown(comingDay.key) }
+        )
     }
 }
 
 private fun Transition<Boolean>.isSettled(): Boolean = currentState == targetState && !isRunning
-
-@Composable
-private fun ScrollToDayEffect(
-    bringIntoViewRequester: BringIntoViewRequester,
-    onScrolled: () -> Unit
-) {
-    val windowHeight: Int = LocalWindowInfo.current.containerSize.height
-    val currentOnScrolled: () -> Unit by rememberUpdatedState(newValue = onScrolled)
-    LaunchedEffect(bringIntoViewRequester) {
-        try {
-            bringIntoViewRequester.bringIntoView(
-                rect = Rect(
-                    offset = Offset.Zero,
-                    size = Size(
-                        width = NO_WIDTH,
-                        height = windowHeight.toFloat()
-                    )
-                )
-            )
-        } finally {
-            currentOnScrolled()
-        }
-    }
-}
 
 @Composable
 private fun RevealDayEffect(
@@ -605,7 +568,6 @@ private fun ComingDaysCardPreview(
             dayToShow = null,
             isInPlace = true,
             onDayToggled = {},
-            onDayScrolledTo = {},
             onDayShown = {},
             modifier = Modifier
                 .background(color = VadretTheme.colorScheme.background)

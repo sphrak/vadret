@@ -24,7 +24,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 import se.vadretapp.vadret.aggregatedfeed.model.FeedSource
 import se.vadretapp.vadret.aggregatedfeed.model.WarningLevel
 import se.vadretapp.vadret.icons.VadretIcon
@@ -34,14 +33,11 @@ import se.vadretapp.vadret.ui.ThemePreviewParameterProvider
 import se.vadretapp.vadret.ui.VadretTheme
 import se.vadretapp.vadret.ui.WarningColors
 import se.vadretapp.vadret.ui.extension.iconResource
-import se.vadretapp.vadret.ui.resources.Res
-import se.vadretapp.vadret.ui.resources.warning_until
 import se.vadretapp.vadret.ui.warningColors
 import se.vadretapp.vadret.ui.warningLabel
 import se.vadretapp.vadret.weatherforecast.model.LatestWarning
 
-private val pillCornerRadius = 21.dp
-private val pillPadding = 13.dp
+private val pillCornerRadius = 13.dp
 private val pillIconSize = 21.dp
 private val pillBorderWidth = 1.dp
 private const val PILL_BORDER_ALPHA = 0.2f
@@ -71,7 +67,7 @@ internal fun WarningPill(
         Row(
             horizontalArrangement = Arrangement.spacedBy(space = VadretTheme.spacing.small),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(all = pillPadding)
+            modifier = Modifier.padding(all = ComingWeekCardDefaults.Inset)
         ) {
             val icon: VadretIconGraphic? = latestWarning.icon
             if (icon != null) {
@@ -107,21 +103,14 @@ private fun pillText(latestWarning: LatestWarning): AnnotatedString {
         slipperinessRisk = latestWarning.slipperinessRisk,
         auroraChance = latestWarning.auroraChance
     )
-    val endsAtText: String? = latestWarning.endsAtText
-    val detail: String = if (endsAtText != null) {
-        stringResource(
-            resource = Res.string.warning_until,
-            endsAtText
-        )
-    } else {
-        latestWarning.headline
-    }
     return buildAnnotatedString {
         withStyle(style = SpanStyle(fontWeight = FontWeight.Medium)) {
             append(text = label)
         }
-        append(text = LABEL_SEPARATOR)
-        append(text = detail)
+        if (latestWarning.headline.isNotBlank()) {
+            append(text = LABEL_SEPARATOR)
+            append(text = latestWarning.headline)
+        }
     }
 }
 
@@ -140,7 +129,6 @@ private fun WarningPillPreview(
                 source = FeedSource.SMHI,
                 isPublicAlert = false,
                 headline = "Kuling 14-17 m/s",
-                endsAtText = "13:00",
                 warningIdentifiers = persistentListOf("smhi-3376-10720")
             ),
             onClick = {}

@@ -314,7 +314,6 @@ class WeatherForecastViewModelTest {
                     source = FeedSource.SMHI,
                     isPublicAlert = false,
                     headline = "Vind",
-                    endsAtText = null,
                     warningIdentifiers = persistentListOf("smhi-1", "smhi-2")
                 ),
                 actual = weatherForecastViewModel.state.value.latestWarning
@@ -348,30 +347,6 @@ class WeatherForecastViewModelTest {
                     ) to false
                 ),
                 actual = observeUnseenWarningsTask.requests
-            )
-        }
-
-    @Test
-    fun `the end of the latest warning is told as a time`() =
-        testScope.runTest {
-            val endsAt: Instant = clock.now + 30.minutes
-            observeUnseenWarningsTask.unseenWarnings.value = listOf(
-                warning(
-                    identifier = "smhi-1",
-                    endsAt = endsAt
-                )
-            ).asRight()
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnShown)
-            advanceUntilIdle()
-
-            assertEquals(
-                expected = endsAt.toDayTimeText(
-                    now = clock.now,
-                    hourFormat = HourFormat.TWENTY_FOUR_HOUR,
-                    timeZone = TimeZone.currentSystemDefault(),
-                    languageTag = currentLanguageTag()
-                ),
-                actual = weatherForecastViewModel.state.value.latestWarning?.endsAtText
             )
         }
 
@@ -649,10 +624,7 @@ class WeatherForecastViewModelTest {
             advanceUntilIdle()
             assertEquals(expected = listOf(true), actual = expansion())
             assertEquals(
-                expected = DayToShow(
-                    dayKey = "coming-day-2026-10-24",
-                    isScrolledTo = true
-                ),
+                expected = DayToShow(dayKey = "coming-day-2026-10-24"),
                 actual = weatherForecastViewModel.state.value.dayToShow
             )
 
@@ -703,118 +675,6 @@ class WeatherForecastViewModelTest {
             advanceUntilIdle()
 
             assertEquals(expected = listOf(true, true), actual = expansion())
-        }
-
-    @Test
-    fun `a day clicked in the week is scrolled to in the days view before it opens`() =
-        testScope.runTest {
-            weatherForecastRepository.forecasts = twoDays()
-            forecastPreferenceRepository.setHourlyForecastEnabled(isEnabled = true)
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnShown)
-            advanceUntilIdle()
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnDayToggled(dayKey = "coming-day-2026-10-24"))
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnForecastViewSelected(forecastView = ForecastView.HOURS))
-            advanceUntilIdle()
-
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnWeekDayClicked(dayKey = "coming-day-2026-10-25"))
-            advanceUntilIdle()
-
-            val clicked: WeatherForecastState = weatherForecastViewModel.state.value
-            assertEquals(expected = listOf(false, false), actual = expansion())
-            assertEquals(expected = ForecastView.DAYS, actual = clicked.forecastView)
-            assertEquals(
-                expected = DayToShow(
-                    dayKey = "coming-day-2026-10-25",
-                    isScrolledTo = false
-                ),
-                actual = clicked.dayToShow
-            )
-        }
-
-    @Test
-    fun `a day scrolled to opens and is let go once shown`() =
-        testScope.runTest {
-            weatherForecastRepository.forecasts = twoDays()
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnShown)
-            advanceUntilIdle()
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnWeekDayClicked(dayKey = "coming-day-2026-10-25"))
-            advanceUntilIdle()
-
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnDayScrolledTo(dayKey = "coming-day-2026-10-25"))
-            advanceUntilIdle()
-            val scrolledTo: WeatherForecastState = weatherForecastViewModel.state.value
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnDayShown(dayKey = "coming-day-2026-10-25"))
-            advanceUntilIdle()
-
-            assertEquals(
-                expected = DayToShow(
-                    dayKey = "coming-day-2026-10-25",
-                    isScrolledTo = true
-                ),
-                actual = scrolledTo.dayToShow
-            )
-            assertEquals(expected = listOf(false, true), actual = expansion())
-            assertEquals(expected = null, actual = weatherForecastViewModel.state.value.dayToShow)
-        }
-
-    @Test
-    fun `with expand once off a day clicked in the week leaves the open days open`() =
-        testScope.runTest {
-            weatherForecastRepository.forecasts = twoDays()
-            forecastPreferenceRepository.setExpandOnceEnabled(isEnabled = false)
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnShown)
-            advanceUntilIdle()
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnDayToggled(dayKey = "coming-day-2026-10-24"))
-            advanceUntilIdle()
-
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnWeekDayClicked(dayKey = "coming-day-2026-10-25"))
-            advanceUntilIdle()
-            val clicked: List<Boolean> = expansion()
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnDayScrolledTo(dayKey = "coming-day-2026-10-25"))
-            advanceUntilIdle()
-
-            assertEquals(
-                expected = listOf(true, false) to listOf(true, true),
-                actual = clicked to expansion()
-            )
-        }
-
-    @Test
-    fun `a late answer for a day clicked before another changes nothing`() =
-        testScope.runTest {
-            weatherForecastRepository.forecasts = twoDays()
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnShown)
-            advanceUntilIdle()
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnWeekDayClicked(dayKey = "coming-day-2026-10-24"))
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnWeekDayClicked(dayKey = "coming-day-2026-10-25"))
-            advanceUntilIdle()
-            val clicked: WeatherForecastState = weatherForecastViewModel.state.value
-
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnDayScrolledTo(dayKey = "coming-day-2026-10-24"))
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnDayShown(dayKey = "coming-day-2026-10-24"))
-            advanceUntilIdle()
-
-            assertEquals(expected = clicked, actual = weatherForecastViewModel.state.value)
-        }
-
-    @Test
-    fun `a day clicked in the week stays open when it already was`() =
-        testScope.runTest {
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnShown)
-            advanceUntilIdle()
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnDayToggled(dayKey = "coming-day-2026-10-24"))
-            advanceUntilIdle()
-
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnWeekDayClicked(dayKey = "coming-day-2026-10-24"))
-            advanceUntilIdle()
-            val clicked: List<Boolean> = expansion()
-            weatherForecastViewModel.onEvent(event = WeatherForecastEvent.OnDayScrolledTo(dayKey = "coming-day-2026-10-24"))
-            advanceUntilIdle()
-
-            assertEquals(
-                expected = listOf(true) to listOf(true),
-                actual = clicked to expansion()
-            )
         }
 
     @Test

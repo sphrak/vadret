@@ -1,6 +1,5 @@
 package se.vadretapp.vadret.weatherforecast.extension
 
-import kotlinx.datetime.TimeZone
 import se.vadretapp.vadret.aggregatedfeed.model.Aurora
 import se.vadretapp.vadret.aggregatedfeed.model.AuroraChance
 import se.vadretapp.vadret.aggregatedfeed.model.Slipperiness
@@ -10,7 +9,6 @@ import se.vadretapp.vadret.icons.Aurora
 import se.vadretapp.vadret.icons.Slipperiness
 import se.vadretapp.vadret.icons.VadretIconGraphic
 import se.vadretapp.vadret.icons.VadretIcons
-import se.vadretapp.vadret.setting.model.HourFormat
 import se.vadretapp.vadret.weatherforecast.model.LatestWarning
 import se.vadretapp.vadret.weatherforecast.warning
 import kotlin.test.Test
@@ -30,12 +28,7 @@ class AggregatedFeedTest {
                 )
             )
         ).map { aggregatedFeed ->
-            listOf(aggregatedFeed).toLatestWarning(
-                now = Instant.parse(input = "2026-11-07T18:00:00Z"),
-                hourFormat = HourFormat.TWENTY_FOUR_HOUR,
-                timeZone = TimeZone.of(zoneId = "Europe/Stockholm"),
-                languageTag = "sv-SE"
-            )?.icon
+            listOf(aggregatedFeed).toLatestWarning()?.icon
         }
 
         assertEquals(
@@ -56,12 +49,7 @@ class AggregatedFeedTest {
                     auroraNight = "2026-11-07"
                 )
             )
-        ).toLatestWarning(
-            now = Instant.parse(input = "2026-11-07T18:00:00Z"),
-            hourFormat = HourFormat.TWENTY_FOUR_HOUR,
-            timeZone = TimeZone.of(zoneId = "Europe/Stockholm"),
-            languageTag = "sv-SE"
-        )
+        ).toLatestWarning()
 
         assertEquals(
             expected = VadretIcons.Alert.Aurora to AuroraChance.HIGH,

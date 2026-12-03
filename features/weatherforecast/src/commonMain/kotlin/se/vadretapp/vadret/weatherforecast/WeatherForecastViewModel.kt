@@ -41,14 +41,10 @@ import se.vadretapp.vadret.weatherforecast.extension.isAt
 import se.vadretapp.vadret.weatherforecast.extension.localityFor
 import se.vadretapp.vadret.weatherforecast.extension.toLatestWarning
 import se.vadretapp.vadret.weatherforecast.extension.toWeatherForecast
-import se.vadretapp.vadret.weatherforecast.extension.withComingDays
-import se.vadretapp.vadret.weatherforecast.extension.withDayExpanded
 import se.vadretapp.vadret.weatherforecast.extension.withDayToggled
 import se.vadretapp.vadret.weatherforecast.extension.withForecast
 import se.vadretapp.vadret.weatherforecast.extension.withNameTaken
-import se.vadretapp.vadret.weatherforecast.extension.withOtherDaysClosed
 import se.vadretapp.vadret.weatherforecast.extension.withoutName
-import se.vadretapp.vadret.weatherforecast.model.DayToShow
 import se.vadretapp.vadret.weatherforecast.model.ForecastView
 import se.vadretapp.vadret.weatherforecast.model.PlaceForecast
 import se.vadretapp.vadret.weatherforecast.model.PlaceNaming
@@ -139,8 +135,6 @@ class WeatherForecastViewModel internal constructor(
                 state.withForecastView(forecastView = event.forecastView)
             }
             is WeatherForecastEvent.OnDayToggled -> onDayToggled(dayKey = event.dayKey)
-            is WeatherForecastEvent.OnWeekDayClicked -> onWeekDayClicked(dayKey = event.dayKey)
-            is WeatherForecastEvent.OnDayScrolledTo -> onDayScrolledTo(dayKey = event.dayKey)
             is WeatherForecastEvent.OnDayShown -> onDayShown(dayKey = event.dayKey)
             is WeatherForecastEvent.OnLocationPermissionResult -> onLocationPermissionResult(isGranted = event.isGranted)
             WeatherForecastEvent.OnAutomaticLocationClicked -> state.update { state: WeatherForecastState ->
@@ -158,47 +152,6 @@ class WeatherForecastViewModel internal constructor(
                     dayKey = dayKey,
                     isExpandOnceEnabled = isExpandOnceEnabled.load()
                 )
-            }
-        }
-    }
-
-    private fun onWeekDayClicked(dayKey: String) {
-        viewModelScope.launch(context = coroutineDispatcher) {
-            state.update { state: WeatherForecastState ->
-                state.withComingDays(
-                    comingDays = state.forecast.comingDays.withOtherDaysClosed(
-                        dayKey = dayKey,
-                        isExpandOnceEnabled = isExpandOnceEnabled.load()
-                    )
-                ).copy(
-                    forecastView = ForecastView.DAYS,
-                    dayToShow = DayToShow(
-                        dayKey = dayKey,
-                        isScrolledTo = false
-                    )
-                )
-            }
-        }
-    }
-
-    private fun onDayScrolledTo(dayKey: String) {
-        viewModelScope.launch(context = coroutineDispatcher) {
-            state.update { state: WeatherForecastState ->
-                if (state.dayToShow?.dayKey == dayKey) {
-                    state.withComingDays(
-                        comingDays = state.forecast.comingDays.withDayExpanded(
-                            dayKey = dayKey,
-                            isExpandOnceEnabled = isExpandOnceEnabled.load()
-                        )
-                    ).copy(
-                        dayToShow = DayToShow(
-                            dayKey = dayKey,
-                            isScrolledTo = true
-                        )
-                    )
-                } else {
-                    state
-                }
             }
         }
     }
@@ -460,16 +413,8 @@ class WeatherForecastViewModel internal constructor(
         )
 
     private fun displayLatestWarning() {
-        val shownTextLocale: TextLocale = textLocale.load()
         state.update { state: WeatherForecastState ->
-            state.copy(
-                latestWarning = unseenWarnings.load().toLatestWarning(
-                    now = clock.now(),
-                    hourFormat = shownTextLocale.hourFormat,
-                    timeZone = TimeZone.currentSystemDefault(),
-                    languageTag = shownTextLocale.languageTag
-                )
-            )
+            state.copy(latestWarning = unseenWarnings.load().toLatestWarning())
         }
     }
 
